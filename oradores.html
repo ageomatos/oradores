@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programa de Oradores 2026</title>
+    <!-- Tailwind CSS para diseño rápido y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Iconos Phosphor -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .empty-state {
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, #f9fafb 10px, #f9fafb 20px);
+        }
+        /* Transiciones para el acordeón */
+        .accordion-content {
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .accordion-content.expanded {
+            max-height: 2000px; /* Altura suficiente para el contenido */
+            opacity: 1;
+        }
+        .chevron {
+            transition: transform 0.3s ease;
+        }
+        .expanded .chevron {
+            transform: rotate(180deg);
+        }
+        
+        /* Control de visibilidad para meses pasados */
+        .month-group.is-past {
+            display: none;
+        }
+        /* Cuando el body tiene la clase 'show-history', mostramos los pasados */
+        body.show-history .month-group.is-past {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 antialiased pb-10">
+
+    <!-- Encabezado Fijo -->
+    <header class="bg-blue-700 text-white p-4 sticky top-0 z-50 shadow-md">
+        <div class="max-w-md mx-auto">
+            <div class="flex justify-between items-center mb-2">
+                <div>
+                    <h1 class="text-xl font-bold">Oradores 2026</h1>
+                    <p class="text-xs text-blue-200">Programa de Discursos Públicos</p>
+                </div>
+                <button onclick="scrollToCurrentDate()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-3 py-1 rounded-full border border-blue-400 shadow-sm flex items-center gap-1 transition-colors">
+                    <i class="ph ph-calendar-check text-lg"></i> Hoy
+                </button>
+            </div>
+            
+            <!-- Toggle para mostrar anteriores -->
+            <div class="flex justify-end items-center gap-2 pt-1 border-t border-blue-600/50">
+                <label for="history-toggle" class="text-xs font-medium text-blue-100 cursor-pointer select-none">Mostrar anteriores</label>
+                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                    <input type="checkbox" name="toggle" id="history-toggle" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-transform duration-200 ease-in-out left-0 top-0"/>
+                    <label for="history-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-blue-900 cursor-pointer border border-blue-500"></label>
+                </div>
+                <style>
+                    .toggle-checkbox:checked {
+                        right: 0;
+                        left: auto;
+                        border-color: #68D391;
+                    }
+                    .toggle-checkbox:checked + .toggle-label {
+                        background-color: #68D391;
+                    }
+                    .toggle-checkbox {
+                         top: 0;
+                         left: 0; 
+                    }
+                    .toggle-checkbox:checked {
+                        transform: translateX(100%);
+                    }
+                </style>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main id="schedule-container" class="max-w-md mx-auto p-4 space-y-4">
+        <!-- El contenido se generará dinámicamente aquí -->
+    </main>
+
+    <!-- Botón Flotante para volver arriba -->
+    <button onclick="window.scrollTo(0,0)" class="fixed bottom-6 right-6 bg-gray-800 text-white p-3 rounded-full shadow-lg z-40 opacity-80 hover:opacity-100 transition-opacity">
+        <i class="ph ph-arrow-up text-xl"></i>
+    </button>
+
+    <script>
+        // Datos del programa
+        const scheduleData = [
+            // --- NUEVOS DATOS 2025 ---
+            { date: "2025-11-02", speaker: "Sanchez, Eudy", phone: "", cong: "Altos de Alameda", theme: "#100 — Haga amistades que duren para siempre" },
+            { date: "2025-11-09", speaker: "Ramírez, Aurelio", phone: "8295547521", cong: "", theme: "#189 — Andar con Dios nos beneficia ahora y para siempre" },
+            { date: "2025-11-16", speaker: "Medina, Taso", phone: "", cong: "San José de los Llanos", theme: "#165 — ¿A qué valores concedemos más importancia?" },
+            { date: "2025-11-23", speaker: "Solano, Marcell", phone: "", cong: "Las Orquídeas", theme: "#152 — ¿Cuándo y por qué vendrá el verdadero Armagedón?" },
+            { date: "2025-11-30", speaker: "Gómez, José M.", phone: "8099686175", cong: "Brisas del Norte", theme: "#153 — Estemos muy pendientes del “impresionante día de Jehová”" },
+            { date: "2025-12-14", speaker: "Yordi Sarmiento", phone: "8293655402", cong: "Porvenir", theme: "Tema por confirmar" },
+            { date: "2025-12-28", speaker: "Camilo Ruiz, Jose Daniel", phone: "8093078018", cong: "Ingenio Santa Fe", theme: "Tema por confirmar" },
+
+            // --- DATOS ORIGINALES 2026 ---
+            { date: "2026-01-04", speaker: "Ramos, Felipe", phone: "8094594734", cong: "", theme: "#156 — ¿Es el Día del Juicio un tiempo de temor, o de esperanza?" },
+            { date: "2026-01-11", speaker: "Feliciano, Eduardo", phone: "8297525891", cong: "Los Frailes Este", theme: "#169 — ¿Por qué debemos guiarnos por la Biblia?" },
+            { date: "2026-01-18", speaker: "Perdomo, Ruben", phone: "8499184128", cong: "Los Frailes Este", theme: "#55 — ¿Cómo puede ganarse una buena reputación ante Dios?" },
+            { date: "2026-01-25", empty: true },
+            
+            { date: "2026-02-01", speaker: "Corporan, Edwin", phone: "8099784012", cong: "San Isidro Labrador", theme: "#13 — Cómo ve Dios el sexo y el matrimonio" },
+            { date: "2026-02-08", speaker: "Carrasco, Joel", phone: "8098835622", cong: "Los Frailes Este", theme: "#84 — ¿Escapará usted de lo que le espera a este mundo?" },
+            { date: "2026-02-15", empty: true },
+            { date: "2026-02-22", empty: true },
+
+            { date: "2026-03-01", empty: true },
+            { date: "2026-03-08", speaker: "Mejia Suazo, Luis E.", phone: "8296428880", cong: "La Ureña Oeste", theme: "#165 — ¿A qué valores concedemos más importancia?" },
+            { date: "2026-03-15", speaker: "Perez, Altagracio", phone: "8098127057", cong: "", theme: "#4 — El mundo que nos rodea prueba que Dios existe" },
+            { date: "2026-03-22", speaker: "Jimenez, Gabriel", phone: "8096579242", cong: "Las Flores de Brisas del Este", theme: "#8 — Vivamos para hacer la voluntad de Dios, no la nuestra" },
+            { date: "2026-03-29", speaker: "Acosta, Behail", phone: "8298073010", cong: "Los Prados", theme: "#2025 — ¿Es posible encontrar la verdad?" },
+
+            { date: "2026-04-05", empty: true },
+            { date: "2026-04-12", speaker: "De la Rosa, Renny", phone: "8093770726", cong: "La Ureña Oeste", theme: "#132 — La resurrección: una victoria sobre la muerte" },
+            { date: "2026-04-19", speaker: "Ogando, Cesar", phone: "8096010882", cong: "", theme: "#182 — ¿Qué está haciendo por nosotros el Reino de Dios?" },
+            { date: "2026-04-26", empty: true },
+
+            { date: "2026-05-03", speaker: "Carela, Teodoso", phone: "8099038193", cong: "Los Frailes II", theme: "#77 — “Sean siempre hospitalarios”" },
+            { date: "2026-05-10", speaker: "De Los Santos, Abel A.", phone: "8293626860", cong: "La Ureña Oeste", theme: "#178 — Andemos en el camino de la integridad" },
+            { date: "2026-05-17", speaker: "Martinez, Ismael", phone: "8099190745", cong: "", theme: "#116 — Sea sabio al elegir sus compañías" },
+            { date: "2026-05-24", speaker: "Féliz, Eliel", phone: "8297091904", cong: "Las Flores de Brisas del Este", theme: "#78 — Sirva a Jehová con alegría" },
+            { date: "2026-05-31", speaker: "Lopez, Josias", phone: "8298052447", cong: "Los Frailes II", theme: "#60 — ¿Cuál es su propósito en la vida?" },
+
+            { date: "2026-06-07", speaker: "Torres, Vladimir", phone: "8299422212", cong: "Las Flores de Brisas del Este", theme: "#75 — Demuestre que apoya el gobierno de Dios" },
+            { date: "2026-06-14", speaker: "Batista, Evan", phone: "8099784005", cong: "Los Frailes II", theme: "#134 — ¿Deben los cristianos observar el sábado?" },
+            { date: "2026-06-21", speaker: "Familia, Rodolfo", phone: "8297124138", cong: "", theme: "#14 — Un pueblo limpio da gloria a Jehová" },
+            { date: "2026-06-28", empty: true },
+
+            { date: "2026-07-05", speaker: "Morales, Joel", phone: "8098058743", cong: "Los Frailes Central", theme: "#145 — ¿Quién es como Jehová nuestro Dios?" },
+            { date: "2026-07-12", empty: true },
+            { date: "2026-07-19", empty: true },
+            { date: "2026-07-26", empty: true },
+
+            { date: "2026-08-02", speaker: "Encarnación, Beker", phone: "8498588602", cong: "", theme: "#10 — Seamos honrados en todo" },
+            { date: "2026-08-09", speaker: "Chirinos, José", phone: "8299196865", cong: "San Isidro Labrador", theme: "#150 — ¿Está este mundo condenado a la destrucción?" },
+            { date: "2026-08-16", speaker: "Contreras Aybar, Darfry", phone: "8494066961", cong: "La Ureña Oeste", theme: "#61 — ¿En las promesas de quién confía usted?" },
+            { date: "2026-08-23", speaker: "Rosario, Marcelo", phone: "8096072927", cong: "", theme: "#54 — Tenga fe en Dios y sus promesas" },
+            { date: "2026-08-30", speaker: "Ramos, Jesus", phone: "8295744303", cong: "Los Frailes Central", theme: "#87 — ¿Qué relación tiene usted con Dios?" },
+
+            { date: "2026-09-06", speaker: "Rosario, Clei", phone: "8298303941", cong: "San Isidro Labrador", theme: "#32 — Cómo enfrentarse a las inquietudes de la vida" },
+            { date: "2026-09-13", speaker: "Cordero, Felipe", phone: "8493413059", cong: "Los Frailes Central", theme: "#37 — ¿Por qué andar en el camino de Dios?" },
+            { date: "2026-09-20", empty: true },
+            { date: "2026-09-27", empty: true },
+
+            { date: "2026-10-04", empty: true },
+            { date: "2026-10-11", speaker: "Ortiz, Samuel", phone: "8295913958", cong: "", theme: "#170 — ¿Quién es el único que puede gobernar bien a la humanidad?" },
+            { date: "2026-10-18", speaker: "Pimentel, Osvaldo", phone: "8096017353", cong: "Los Frailes Central", theme: "#115 — Protéjase de las astutas trampas de Satanás" },
+            { date: "2026-10-25", empty: true },
+
+            { date: "2026-11-01", empty: true },
+            { date: "2026-11-08", empty: true },
+            { date: "2026-11-15", empty: true },
+            { date: "2026-11-22", empty: true },
+            { date: "2026-11-29", empty: true },
+
+            { date: "2026-12-06", empty: true },
+            { date: "2026-12-13", empty: true },
+            { date: "2026-12-20", empty: true },
+            { date: "2026-12-27", empty: true },
+        ];
+
+        const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        const dayNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+        function formatDate(dateString) {
+            const date = new Date(dateString + "T12:00:00");
+            return {
+                day: date.getDate(),
+                month: monthNames[date.getMonth()],
+                year: date.getFullYear(),
+                monthIndex: date.getMonth(),
+                fullDate: date,
+                // Clave única para agrupación por año y mes (ej: 202511 para Nov 2025)
+                groupKey: date.getFullYear() * 100 + date.getMonth()
+            };
+        }
+
+        function formatPhone(phone) {
+            if (!phone) return "";
+            const cleaned = ('' + phone).replace(/\D/g, '');
+            const match = cleaned.match(/^(\d{3})(\d{3})(\d{4})$/);
+            if (match) {
+                return `(${match[1]}) ${match[2]}-${match[3]}`;
+            }
+            return phone;
+        }
+
+        function getWhatsAppLink(item, dateInfo) {
+            if (!item.phone) return '#';
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            const dateReadable = dateInfo.fullDate.toLocaleDateString('es-ES', options);
+            const message = `Apreciado hermano ${item.speaker}, le escribimos desde la congregación Boca Chica, para recordarle el discurso público en fecha *${dateReadable}*. El tema que ha sido seleccionado es "${item.theme}". Apreciaremos que nos envíe la canción e imágenes por esta vía o por correo electrónico a video.bocachica@hotmail.com.`;
+            const encodedMessage = encodeURIComponent(message);
+            return `https://wa.me/${item.phone.replace(/\D/g,'')}?text=${encodedMessage}`;
+        }
+
+        // Setup para el toggle de historial
+        const historyToggle = document.getElementById('history-toggle');
+        historyToggle.addEventListener('change', function() {
+            if(this.checked) {
+                document.body.classList.add('show-history');
+            } else {
+                document.body.classList.remove('show-history');
+            }
+        });
+
+        function renderSchedule() {
+            const container = document.getElementById('schedule-container');
+            const now = new Date();
+            
+            // Clave del mes actual (Año * 100 + MesIndex)
+            const currentGroupKey = now.getFullYear() * 100 + now.getMonth();
+
+            // Agrupar datos por Año y Mes
+            const groupedData = {};
+            scheduleData.forEach(item => {
+                const dateInfo = formatDate(item.date);
+                const key = dateInfo.groupKey;
+                
+                if (!groupedData[key]) {
+                    groupedData[key] = {
+                        name: dateInfo.month,
+                        year: dateInfo.year,
+                        key: key,
+                        items: []
+                    };
+                }
+                groupedData[key].items.push(item);
+            });
+
+            // Renderizar Grupos ordenados cronológicamente
+            Object.keys(groupedData).sort((a,b) => a-b).forEach(keyStr => {
+                const groupKey = parseInt(keyStr);
+                const monthData = groupedData[groupKey];
+                
+                const isPast = groupKey < currentGroupKey;
+                const isCurrent = groupKey === currentGroupKey;
+                
+                // Contenedor del grupo
+                const groupDiv = document.createElement('div');
+                groupDiv.className = `month-group ${isPast ? 'is-past' : ''}`;
+                groupDiv.id = `month-group-${groupKey}`;
+
+                // Encabezado del mes (Acordeón)
+                const headerDiv = document.createElement('div');
+                headerDiv.className = `sticky top-20 z-30 bg-[#f3f4f6] pt-2 pb-2 mb-2 cursor-pointer select-none flex justify-between items-center group`;
+                // Click para toggle
+                headerDiv.onclick = () => toggleMonth(groupKey);
+
+                headerDiv.innerHTML = `
+                    <h2 class="text-lg font-bold text-gray-700 border-l-4 ${isCurrent ? 'border-blue-600' : 'border-gray-400'} pl-3 uppercase tracking-wide">
+                        ${monthData.name} <span class="text-gray-400 font-normal">${monthData.year}</span>
+                    </h2>
+                    <i id="chevron-${groupKey}" class="ph ph-caret-down text-xl text-gray-500 chevron transform transition-transform ${isCurrent ? 'rotate-180' : ''}"></i>
+                `;
+                
+                // Contenedor de las tarjetas (Contenido del acordeón)
+                const contentDiv = document.createElement('div');
+                contentDiv.id = `content-${groupKey}`;
+                // Si es el mes actual, se inicia expandido. Si no, colapsado.
+                contentDiv.className = `accordion-content space-y-4 ${isCurrent ? 'expanded' : ''}`;
+
+                // Generar tarjetas dentro del mes
+                monthData.items.forEach(item => {
+                    const dateInfo = formatDate(item.date);
+                    const card = document.createElement('div');
+                    card.id = `card-${item.date}`;
+                    
+                    if (item.empty) {
+                        card.className = "bg-white rounded-lg p-4 border border-gray-200 empty-state flex items-center justify-between opacity-75";
+                        card.innerHTML = `
+                            <div class="flex items-center gap-4">
+                                <div class="flex flex-col items-center justify-center bg-gray-100 text-gray-400 rounded-lg w-14 h-14 border border-gray-200">
+                                    <span class="text-xs font-bold uppercase">DOM</span>
+                                    <span class="text-xl font-bold">${dateInfo.day}</span>
+                                </div>
+                                <div class="text-gray-400 italic font-medium">No programado</div>
+                            </div>
+                        `;
+                    } else {
+                        card.className = "bg-white rounded-xl p-0 card-shadow border-l-4 border-blue-600 overflow-hidden";
+                        
+                        // Lógica para botones deshabilitados si no hay teléfono
+                        const hasPhone = !!item.phone;
+                        const phoneLink = hasPhone ? `tel:${item.phone.replace(/\D/g,'')}` : '#';
+                        const whatsappLink = getWhatsAppLink(item, dateInfo);
+                        const displayPhone = hasPhone ? formatPhone(item.phone) : 'No disponible';
+                        const congregation = item.cong ? `<div class="flex items-center text-xs text-gray-500 mt-1"><i class="ph ph-map-pin mr-1"></i> ${item.cong}</div>` : '';
+                        
+                        const btnClass = hasPhone 
+                            ? "bg-green-600 hover:bg-green-700 active:bg-green-800 text-white shadow-sm" 
+                            : "bg-gray-300 text-gray-500 cursor-not-allowed";
+                        
+                        const waBtnClass = hasPhone 
+                            ? "bg-white text-green-600 border-green-200 hover:bg-green-50" 
+                            : "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed";
+
+                        card.innerHTML = `
+                            <div class="p-4">
+                                <div class="flex justify-between items-start mb-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="flex flex-col items-center justify-center bg-blue-50 text-blue-700 rounded-lg w-14 h-14 border border-blue-100 shadow-sm">
+                                            <span class="text-[10px] font-bold uppercase tracking-wider">DOM</span>
+                                            <span class="text-2xl font-bold leading-none">${dateInfo.day}</span>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-bold text-lg text-gray-900 leading-tight">${item.speaker}</h3>
+                                            ${congregation}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="bg-gray-50 rounded-lg p-3 mb-4 border border-gray-100">
+                                    <p class="text-sm text-gray-700 font-medium leading-relaxed">
+                                        <i class="ph ph-book-open-text text-blue-500 mr-1 align-text-bottom"></i>
+                                        ${item.theme}
+                                    </p>
+                                </div>
+                                <div class="flex gap-2">
+                                    <a href="${phoneLink}" ${!hasPhone ? 'onclick="return false;"' : ''} class="flex-1 ${btnClass} font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-3 transition-colors">
+                                        <i class="ph ph-phone-call text-2xl"></i>
+                                        <div class="flex flex-col text-left">
+                                            <span class="text-xs font-medium opacity-90">Llamar</span>
+                                            <span class="text-base font-bold leading-none">${displayPhone}</span>
+                                        </div>
+                                    </a>
+                                    <a href="${whatsappLink}" target="_blank" ${!hasPhone ? 'onclick="return false;"' : ''} class="flex-none ${waBtnClass} border w-12 rounded-lg flex items-center justify-center text-2xl transition-colors">
+                                        <i class="ph ph-whatsapp-logo"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    contentDiv.appendChild(card);
+                });
+
+                groupDiv.appendChild(headerDiv);
+                groupDiv.appendChild(contentDiv);
+                container.appendChild(groupDiv);
+            });
+        }
+
+        function toggleMonth(key) {
+            const content = document.getElementById(`content-${key}`);
+            const chevron = document.getElementById(`chevron-${key}`);
+            
+            if (content.classList.contains('expanded')) {
+                content.classList.remove('expanded');
+                chevron.classList.remove('rotate-180');
+            } else {
+                content.classList.add('expanded');
+                chevron.classList.add('rotate-180');
+            }
+        }
+
+        function scrollToCurrentDate() {
+            const today = new Date();
+            const currentKey = today.getFullYear() * 100 + today.getMonth();
+
+            // Abrir el mes si está cerrado
+            const content = document.getElementById(`content-${currentKey}`);
+            const chevron = document.getElementById(`chevron-${currentKey}`);
+            
+            // Si el mes actual existe en los datos
+            if (content) {
+                if (!content.classList.contains('expanded')) {
+                    content.classList.add('expanded');
+                    if(chevron) chevron.classList.add('rotate-180');
+                }
+                // Scroll al grupo
+                const group = document.getElementById(`month-group-${currentKey}`);
+                if (group) {
+                    group.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            } else {
+                // Fallback: Si no hay datos para el mes actual, buscar el próximo futuro
+                const keys = Array.from(document.querySelectorAll('.month-group')).map(el => parseInt(el.id.replace('month-group-', '')));
+                const futureKey = keys.find(k => k > currentKey);
+                if(futureKey) {
+                     const futureGroup = document.getElementById(`month-group-${futureKey}`);
+                     const futureContent = document.getElementById(`content-${futureKey}`);
+                     futureContent.classList.add('expanded');
+                     futureGroup.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        }
+
+        // Renderizar al cargar
+        document.addEventListener('DOMContentLoaded', renderSchedule);
+
+    </script>
+</body>
+</html>

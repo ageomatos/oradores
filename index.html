@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Programa de Oradores 2026</title>
-    <!-- Tailwind CSS para diseño rápido y responsivo -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Iconos Phosphor -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
@@ -34,7 +34,7 @@
             overflow: hidden;
         }
         .accordion-content.expanded {
-            max-height: 2000px; /* Altura suficiente para el contenido */
+            max-height: 2000px;
             opacity: 1;
         }
         .chevron {
@@ -44,20 +44,38 @@
             transform: rotate(180deg);
         }
         
-        /* Control de visibilidad para meses pasados */
         .month-group.is-past {
             display: none;
         }
-        /* Cuando el body tiene la clase 'show-history', mostramos los pasados */
         body.show-history .month-group.is-past {
             display: block;
         }
+
+        /* Modal Styles */
+        #call-modal {
+            transition: opacity 0.2s ease-in-out;
+        }
+        #call-modal.hidden {
+            pointer-events: none;
+            opacity: 0;
+        }
+        #call-modal:not(.hidden) {
+            pointer-events: auto;
+            opacity: 1;
+        }
+        .modal-content {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateY(100%);
+        }
+        #call-modal:not(.hidden) .modal-content {
+            transform: translateY(0);
+        }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-800 antialiased pb-10">
+<body class="bg-gray-100 text-gray-800 antialiased pb-20">
 
     <!-- Encabezado Fijo -->
-    <header class="bg-blue-700 text-white p-4 sticky top-0 z-50 shadow-md">
+    <header class="bg-blue-700 text-white p-4 sticky top-0 z-40 shadow-md">
         <div class="max-w-md mx-auto">
             <div class="flex justify-between items-center mb-2">
                 <div>
@@ -69,7 +87,6 @@
                 </button>
             </div>
             
-            <!-- Toggle para mostrar anteriores -->
             <div class="flex justify-end items-center gap-2 pt-1 border-t border-blue-600/50">
                 <label for="history-toggle" class="text-xs font-medium text-blue-100 cursor-pointer select-none">Mostrar anteriores</label>
                 <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
@@ -77,21 +94,10 @@
                     <label for="history-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-blue-900 cursor-pointer border border-blue-500"></label>
                 </div>
                 <style>
-                    .toggle-checkbox:checked {
-                        right: 0;
-                        left: auto;
-                        border-color: #68D391;
-                    }
-                    .toggle-checkbox:checked + .toggle-label {
-                        background-color: #68D391;
-                    }
-                    .toggle-checkbox {
-                         top: 0;
-                         left: 0; 
-                    }
-                    .toggle-checkbox:checked {
-                        transform: translateX(100%);
-                    }
+                    .toggle-checkbox:checked { right: 0; left: auto; border-color: #68D391; }
+                    .toggle-checkbox:checked + .toggle-label { background-color: #68D391; }
+                    .toggle-checkbox { top: 0; left: 0; }
+                    .toggle-checkbox:checked { transform: translateX(100%); }
                 </style>
             </div>
         </div>
@@ -99,13 +105,73 @@
 
     <!-- Contenedor Principal -->
     <main id="schedule-container" class="max-w-md mx-auto p-4 space-y-4">
-        <!-- El contenido se generará dinámicamente aquí -->
+        <!-- El contenido se genera dinámicamente -->
     </main>
 
-    <!-- Botón Flotante para volver arriba -->
-    <button onclick="window.scrollTo(0,0)" class="fixed bottom-6 right-6 bg-gray-800 text-white p-3 rounded-full shadow-lg z-40 opacity-80 hover:opacity-100 transition-opacity">
+    <!-- Botón Flotante Top -->
+    <button onclick="window.scrollTo(0,0)" class="fixed bottom-6 right-6 bg-gray-800 text-white p-3 rounded-full shadow-lg z-30 opacity-80 hover:opacity-100 transition-opacity">
         <i class="ph ph-arrow-up text-xl"></i>
     </button>
+
+    <!-- MODAL DE LLAMADA -->
+    <div id="call-modal" class="fixed inset-0 z-50 flex items-end justify-center sm:items-center hidden">
+        <!-- Overlay oscuro -->
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal()"></div>
+        
+        <!-- Contenido del Modal -->
+        <div class="modal-content bg-white w-full max-w-sm rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl z-10 relative m-0 sm:m-4">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Contactar a</p>
+                    <h3 id="modal-speaker-name" class="text-xl font-bold text-gray-900">Nombre Orador</h3>
+                    <p id="modal-speaker-cong" class="text-sm text-gray-500">Congregación</p>
+                </div>
+                <button onclick="closeModal()" class="bg-gray-100 p-2 rounded-full text-gray-500 hover:bg-gray-200">
+                    <i class="ph ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <!-- Opción 1: Llamada Telefónica -->
+                <a id="btn-call-normal" href="#" class="flex items-center gap-4 p-4 rounded-xl bg-gray-50 border border-gray-200 active:bg-gray-100 transition-colors group">
+                    <div class="bg-green-100 text-green-700 p-3 rounded-full group-hover:bg-green-200 transition-colors">
+                        <i class="ph ph-phone text-2xl"></i>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-gray-800">Llamada Telefónica</span>
+                        <span id="modal-phone-display" class="text-sm text-gray-500">809-000-0000</span>
+                    </div>
+                </a>
+
+                <!-- Opción 2: Llamada WhatsApp -->
+                <a id="btn-call-wa" href="#" target="_blank" class="flex items-center gap-4 p-4 rounded-xl bg-gray-50 border border-gray-200 active:bg-gray-100 transition-colors group">
+                    <div class="bg-green-100 text-green-700 p-3 rounded-full group-hover:bg-green-200 transition-colors">
+                        <i class="ph ph-whatsapp-logo text-2xl"></i>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-gray-800">Llamada por WhatsApp</span>
+                        <span class="text-sm text-gray-500">Abre el chat para llamar</span>
+                    </div>
+                </a>
+                
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-gray-200"></div>
+                    <span class="flex-shrink-0 mx-4 text-gray-300 text-xs uppercase">Opciones rápidas</span>
+                    <div class="flex-grow border-t border-gray-200"></div>
+                </div>
+
+                 <!-- Opción 3: Mensaje Plantilla (Original) -->
+                 <a id="btn-msg-wa" href="#" target="_blank" class="flex items-center justify-center gap-2 p-3 rounded-lg bg-blue-50 text-blue-700 font-medium text-sm hover:bg-blue-100 transition-colors w-full">
+                    <i class="ph ph-chat-text text-lg"></i>
+                    Enviar recordatorio de discurso
+                </a>
+            </div>
+
+            <button onclick="closeModal()" class="w-full mt-6 py-3 bg-gray-900 text-white rounded-xl font-semibold active:bg-gray-800">
+                Cancelar
+            </button>
+        </div>
+    </div>
 
     <script>
         // Datos del programa
@@ -186,7 +252,6 @@
         ];
 
         const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-        const dayNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
         function formatDate(dateString) {
             const date = new Date(dateString + "T12:00:00");
@@ -196,31 +261,84 @@
                 year: date.getFullYear(),
                 monthIndex: date.getMonth(),
                 fullDate: date,
-                // Clave única para agrupación por año y mes (ej: 202511 para Nov 2025)
                 groupKey: date.getFullYear() * 100 + date.getMonth()
             };
+        }
+
+        // Función mejorada para limpiar teléfonos (agrega 1 si es necesario para WA)
+        function cleanPhoneForWA(phone) {
+            if (!phone) return "";
+            let cleaned = ('' + phone).replace(/\D/g, '');
+            
+            // Lógica para República Dominicana/USA (Código +1)
+            // Si tiene 10 dígitos (ej: 8094594734), le falta el 1 delante.
+            if (cleaned.length === 10) {
+                cleaned = '1' + cleaned;
+            }
+            return cleaned;
         }
 
         function formatPhone(phone) {
             if (!phone) return "";
             const cleaned = ('' + phone).replace(/\D/g, '');
-            const match = cleaned.match(/^(\d{3})(\d{3})(\d{4})$/);
+            // Detecta si tiene 11 digitos empezando con 1, o 10 digitos
+            const match = cleaned.match(/^(1?(\d{3}))(\d{3})(\d{4})$/);
             if (match) {
-                return `(${match[1]}) ${match[2]}-${match[3]}`;
+                // match[2] es el area code, match[3] primeros 3, match[4] ultimos 4
+                return `(${match[2]}) ${match[3]}-${match[4]}`;
             }
             return phone;
         }
 
-        function getWhatsAppLink(item, dateInfo) {
+        function getWhatsAppMessageLink(item, dateInfo) {
             if (!item.phone) return '#';
+            const cleanNumber = cleanPhoneForWA(item.phone);
+            
             const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
             const dateReadable = dateInfo.fullDate.toLocaleDateString('es-ES', options);
             const message = `Apreciado hermano ${item.speaker}, le escribimos desde la congregación Boca Chica, para recordarle el discurso público en fecha *${dateReadable}*. El tema que ha sido seleccionado es "${item.theme}". Apreciaremos que nos envíe la canción e imágenes por esta vía o por correo electrónico a video.bocachica@hotmail.com.`;
             const encodedMessage = encodeURIComponent(message);
-            return `https://wa.me/${item.phone.replace(/\D/g,'')}?text=${encodedMessage}`;
+            
+            // Usamos api.whatsapp.com para mejor compatibilidad universal
+            return `https://api.whatsapp.com/send?phone=${cleanNumber}&text=${encodedMessage}`;
         }
 
-        // Setup para el toggle de historial
+        // Lógica del Modal
+        const modal = document.getElementById('call-modal');
+        const modalSpeaker = document.getElementById('modal-speaker-name');
+        const modalCong = document.getElementById('modal-speaker-cong');
+        const btnCallNormal = document.getElementById('btn-call-normal');
+        const btnCallWa = document.getElementById('btn-call-wa');
+        const btnMsgWa = document.getElementById('btn-msg-wa');
+        const modalPhoneDisplay = document.getElementById('modal-phone-display');
+
+        function openModal(speaker, cong, phone, waMsgLink) {
+            modalSpeaker.textContent = speaker;
+            modalCong.textContent = cong || "Congregación no especificada";
+            
+            const display = formatPhone(phone);
+            const clean = cleanPhoneForWA(phone);
+
+            modalPhoneDisplay.textContent = display;
+            
+            // Link llamada normal
+            btnCallNormal.href = `tel:${clean}`;
+            
+            // Link llamada WA (abre el chat vacío o con saludo básico para llamar)
+            // No existe 'whatsapp://call', lo mejor es abrir el chat.
+            btnCallWa.href = `https://api.whatsapp.com/send?phone=${clean}`;
+
+            // Link Mensaje Plantilla
+            btnMsgWa.href = waMsgLink;
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            modal.classList.add('hidden');
+        }
+
+        // Setup toggle historial
         const historyToggle = document.getElementById('history-toggle');
         historyToggle.addEventListener('change', function() {
             if(this.checked) {
@@ -233,16 +351,12 @@
         function renderSchedule() {
             const container = document.getElementById('schedule-container');
             const now = new Date();
-            
-            // Clave del mes actual (Año * 100 + MesIndex)
             const currentGroupKey = now.getFullYear() * 100 + now.getMonth();
-
-            // Agrupar datos por Año y Mes
             const groupedData = {};
+
             scheduleData.forEach(item => {
                 const dateInfo = formatDate(item.date);
                 const key = dateInfo.groupKey;
-                
                 if (!groupedData[key]) {
                     groupedData[key] = {
                         name: dateInfo.month,
@@ -254,23 +368,18 @@
                 groupedData[key].items.push(item);
             });
 
-            // Renderizar Grupos ordenados cronológicamente
             Object.keys(groupedData).sort((a,b) => a-b).forEach(keyStr => {
                 const groupKey = parseInt(keyStr);
                 const monthData = groupedData[groupKey];
-                
                 const isPast = groupKey < currentGroupKey;
                 const isCurrent = groupKey === currentGroupKey;
                 
-                // Contenedor del grupo
                 const groupDiv = document.createElement('div');
                 groupDiv.className = `month-group ${isPast ? 'is-past' : ''}`;
                 groupDiv.id = `month-group-${groupKey}`;
 
-                // Encabezado del mes (Acordeón)
                 const headerDiv = document.createElement('div');
                 headerDiv.className = `sticky top-20 z-30 bg-[#f3f4f6] pt-2 pb-2 mb-2 cursor-pointer select-none flex justify-between items-center group`;
-                // Click para toggle
                 headerDiv.onclick = () => toggleMonth(groupKey);
 
                 headerDiv.innerHTML = `
@@ -280,13 +389,10 @@
                     <i id="chevron-${groupKey}" class="ph ph-caret-down text-xl text-gray-500 chevron transform transition-transform ${isCurrent ? 'rotate-180' : ''}"></i>
                 `;
                 
-                // Contenedor de las tarjetas (Contenido del acordeón)
                 const contentDiv = document.createElement('div');
                 contentDiv.id = `content-${groupKey}`;
-                // Si es el mes actual, se inicia expandido. Si no, colapsado.
                 contentDiv.className = `accordion-content space-y-4 ${isCurrent ? 'expanded' : ''}`;
 
-                // Generar tarjetas dentro del mes
                 monthData.items.forEach(item => {
                     const dateInfo = formatDate(item.date);
                     const card = document.createElement('div');
@@ -306,20 +412,21 @@
                     } else {
                         card.className = "bg-white rounded-xl p-0 card-shadow border-l-4 border-blue-600 overflow-hidden";
                         
-                        // Lógica para botones deshabilitados si no hay teléfono
                         const hasPhone = !!item.phone;
-                        const phoneLink = hasPhone ? `tel:${item.phone.replace(/\D/g,'')}` : '#';
-                        const whatsappLink = getWhatsAppLink(item, dateInfo);
                         const displayPhone = hasPhone ? formatPhone(item.phone) : 'No disponible';
+                        const waMsgLink = getWhatsAppMessageLink(item, dateInfo);
                         const congregation = item.cong ? `<div class="flex items-center text-xs text-gray-500 mt-1"><i class="ph ph-map-pin mr-1"></i> ${item.cong}</div>` : '';
                         
+                        // Lógica del botón principal (Abre Modal)
                         const btnClass = hasPhone 
-                            ? "bg-green-600 hover:bg-green-700 active:bg-green-800 text-white shadow-sm" 
+                            ? "bg-green-600 hover:bg-green-700 active:bg-green-800 text-white shadow-sm cursor-pointer" 
                             : "bg-gray-300 text-gray-500 cursor-not-allowed";
                         
-                        const waBtnClass = hasPhone 
-                            ? "bg-white text-green-600 border-green-200 hover:bg-green-50" 
-                            : "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed";
+                        // Datos para el onclick del modal
+                        // Escapamos las comillas simples en strings
+                        const safeSpeaker = item.speaker.replace(/'/g, "\\'");
+                        const safeCong = item.cong ? item.cong.replace(/'/g, "\\'") : "";
+                        const onclickAttr = hasPhone ? `onclick="openModal('${safeSpeaker}', '${safeCong}', '${item.phone}', '${waMsgLink}')"` : "";
 
                         card.innerHTML = `
                             <div class="p-4">
@@ -342,15 +449,18 @@
                                     </p>
                                 </div>
                                 <div class="flex gap-2">
-                                    <a href="${phoneLink}" ${!hasPhone ? 'onclick="return false;"' : ''} class="flex-1 ${btnClass} font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-3 transition-colors">
+                                    <!-- Botón Principal "Llamar" -> Abre Modal -->
+                                    <div ${onclickAttr} class="flex-1 ${btnClass} font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-3 transition-colors select-none">
                                         <i class="ph ph-phone-call text-2xl"></i>
                                         <div class="flex flex-col text-left">
-                                            <span class="text-xs font-medium opacity-90">Llamar</span>
+                                            <span class="text-xs font-medium opacity-90">Contactar</span>
                                             <span class="text-base font-bold leading-none">${displayPhone}</span>
                                         </div>
-                                    </a>
-                                    <a href="${whatsappLink}" target="_blank" ${!hasPhone ? 'onclick="return false;"' : ''} class="flex-none ${waBtnClass} border w-12 rounded-lg flex items-center justify-center text-2xl transition-colors">
-                                        <i class="ph ph-whatsapp-logo"></i>
+                                    </div>
+                                    
+                                    <!-- Botón Directo Mensaje WA (Pequeño) -->
+                                    <a href="${waMsgLink}" target="_blank" ${!hasPhone ? 'onclick="return false;"' : ''} class="flex-none bg-white text-green-600 border border-green-200 hover:bg-green-50 w-12 rounded-lg flex items-center justify-center text-2xl transition-colors">
+                                        <i class="ph ph-chat-text"></i>
                                     </a>
                                 </div>
                             </div>
@@ -382,23 +492,17 @@
             const today = new Date();
             const currentKey = today.getFullYear() * 100 + today.getMonth();
 
-            // Abrir el mes si está cerrado
             const content = document.getElementById(`content-${currentKey}`);
             const chevron = document.getElementById(`chevron-${currentKey}`);
             
-            // Si el mes actual existe en los datos
             if (content) {
                 if (!content.classList.contains('expanded')) {
                     content.classList.add('expanded');
                     if(chevron) chevron.classList.add('rotate-180');
                 }
-                // Scroll al grupo
                 const group = document.getElementById(`month-group-${currentKey}`);
-                if (group) {
-                    group.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
+                if (group) group.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } else {
-                // Fallback: Si no hay datos para el mes actual, buscar el próximo futuro
                 const keys = Array.from(document.querySelectorAll('.month-group')).map(el => parseInt(el.id.replace('month-group-', '')));
                 const futureKey = keys.find(k => k > currentKey);
                 if(futureKey) {
@@ -410,9 +514,7 @@
             }
         }
 
-        // Renderizar al cargar
         document.addEventListener('DOMContentLoaded', renderSchedule);
-
     </script>
 </body>
 </html>
